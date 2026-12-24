@@ -18,7 +18,7 @@ const classes=[
 ]
 function classMenu(first=false){
  let selected=classes[opt.job||0]
- if(!first&&(dungeon()||wild())){
+ if(!first&&!inTown()){
   panel(selected.name,selected.moves.map(([name,desc],i)=>(i+1)+'. '+name+' — '+desc).join(' ')+' Change classes in town.',[],pause)
   return
  }
@@ -31,12 +31,12 @@ function classMenu(first=false){
 }
 function welcome(){
  if(location.hash.length>1){connect(location.hash.slice(1));return}
- if(!s.started){s.started=true;scene(0,3)}
+ if(!s.started){s.started=true;save()}
 }
 function strike(a,f,amount){
  if(f.hp<=0)return
  let dmg=(10+s.level*1.6+s.blade*2)*(a.buff>t?2:1)*amount
- f.hp-=dmg;f.hit=t+.12
+ f.hp-=dmg;f.hit=t+.12;soundAt(f.hp>0?17:18,f,.35)
  fx.push({x:f.x,y:f.y-58,n:Math.round(dmg),end:t+.5})
  if(f.hp<=0)reward(f)
 }
@@ -44,10 +44,10 @@ function ability(a,key){
  let job=classes[a.job], [name,desc,cool,cost,kind]=job.moves[key]
  if(a.cool[key]>t)return
  if(a.energy<cost){if(a===self())toast('Let your stamina refill');return}
- let close=foes.filter(f=>f.hp>0&&dist(a,f)<440).sort((f,g)=>dist(a,f)-dist(a,g))
+ let close=foes.filter(f=>f.hp>0&&dist(a,f)<440&&clearPath(a,f)).sort((f,g)=>dist(a,f)-dist(a,g))
  let enemy=close[0]
- if(!enemy&&['blink','double','drip','chain'].includes(kind))return
- a.cool[key]=t+cool*(a.haste>t?.5:1);a.energy-=cost
+ if(!enemy&&['blink','double','chain'].includes(kind))return
+ a.cool[key]=t+cool*(a.haste>t?.5:1);a.energy-=cost;soundAt(a.job*4+key,a,.66)
  let ring=(r,color=job.color)=>fx.push({radius:r,x:a.x,y:a.y-18,color,end:t+.42})
  let bolt=(f,p)=>{fx.push({beam:true,x:a.x,y:a.y-36,tx:f.x,ty:f.y-34,color:job.color,end:t+.25});strike(a,f,p)}
  function area(r,p,effect){
@@ -61,13 +61,13 @@ function ability(a,key){
   case 'slash': case 'hammer':
    a.cd=t+.36;area(kind==='slash'?105:120,kind==='slash'?1:1.64);break
   case 'blink':
-   bolt(enemy,2.5);a.x=enemy.x+(enemy.x>a.x?-48:48);a.y=enemy.y;a.immune=t+.4;ring(74);break
+   bolt(enemy,2.5);displace(a,enemy.x-a.x+(enemy.x>a.x?-48:48),enemy.y-a.y);a.immune=t+.4;ring(74);break
   case 'double':close.slice(0,2).forEach(f=>bolt(f,2));break
   case 'haste':a.haste=t+6;ring(94);break
   case 'vent':area(162,2,f=>{move(f,f.x-a.x,(f.y-a.y)*1.5,94);f.x=clamp(f.x,60,wild()?W-60:900);f.y=clamp(f.y,wild()?60:190,wild()?H-60:480)});break
   case 'guard':a.guard=t+3;ring(82);break
   case 'press':area(223,4,f=>f.frozen=t+2);break
-  case 'drip':bolt(enemy,1.38);break
+  case 'drip':if(enemy)bolt(enemy,1.38);else ring(62);break
   case 'freeze':area(200,1.6,f=>f.frozen=t+2);break
   case 'heal':for(let p of actors)if(dist(a,p)<300&&p.hp)p.hp=Math.min(hp(),p.hp+hp()/3);ring(300,mint);break
   case 'chain':close.slice(0,6).forEach(f=>bolt(f,3));break
@@ -90,6 +90,11 @@ function circle(x,y,r,fill,edge,width=2){
  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill()
  if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke()}
 }
+function skillIcon(job,i,x,y,w){
+ c.save();c.imageSmoothingEnabled=true
+ c.drawImage(art.skills,i*362+5,job*362+5,352,352,x-w/2,y-w/2,w,w)
+ c.restore()
+}
 function combatBar(a){
  const job=classes[a.job]
  if(!job)return
@@ -109,12 +114,20 @@ function combatBar(a){
   if(touch){
    let [x,y,r]=touchKeys[i]
    c.globalAlpha=opt.fade?.78:1;circle(x,y,r,'#0b0a11',color,3)
-   label(left>.55?left.toFixed(1):String(i+1),x,y,22,color)
+   c.save();c.beginPath();c.arc(x,y,r-2,0,Math.PI*2);c.clip()
+   skillIcon(a.job,i,x,y,r*2)
+   if(left>.55||a.energy<cost)rect(x-r,y-r,r*2,r*2,'#090613b3')
+   c.restore()
+   if(left>.55)label(left.toFixed(1),x,y,22,white)
+   else label(String(i+1),x-r+8,y-r+9,15,white)
    label(name,x,y+r+9,13,white);c.globalAlpha=1
   }else{
-   let x=213+i*135
-   button((i+1)+' '+(left>.55?left.toFixed(1):name),x+65,505,129,34,()=>skillRequest=i,false,14)
-   rect(x+3,519,124*(1-left/cool),2,color)
+   let x=169+i*157
+   button('',x+76,505,151,46,()=>skillRequest=i)
+   skillIcon(a.job,i,x+24,505,38)
+   label(left>.55?left.toFixed(1):name,x+96,506,14,left>.55?white:color)
+   label(String(i+1),x+8,517,14,white)
+   rect(x+4,524,144*clamp(1-left/cool,0,1),2,color)
   }
  })
  if(touch){
@@ -148,7 +161,7 @@ function chooseClass(){
   crew(i,x,315+(lit?Math.sin(now*3)*2:0),167,i===2)
   label(job.name,x,350,21,job.color)
   label(job.role,x,380,16)
-  label(lit?'View skills  ›':'◆',x,412,15,gold)
+  for(let j=0;j<4;j++)skillIcon(i,j,x-54+j*36,411,30)
  })
  button('‹  Back',480,481,192,38,menu.back,focus===3)
 }
@@ -158,9 +171,10 @@ function viewSkills(i){
  box(81,62,798,416)
  label(job.name,480,105,28,job.color)
  light(225,254,130,'#b7704244')
- crew(i,226,373,223)
+ crew(i,193,373,223)
  for(let j=0;j<4;j++){
   let y=162+j*64,[name,desc,cool,cost]=job.moves[j]
+  skillIcon(i,j,328,y+10,48)
   label((j+1)+'   '+name,365,y,18,gold,'left')
   label(cost?cost+' STA  /  '+cool+'s':'Hold',845,y,14,job.color,'right')
   label(desc,365,y+23,15,white,'left')

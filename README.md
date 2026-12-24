@@ -24,26 +24,37 @@ Select a class at the start. In either town, open the pack to change class. The 
 | Action | Desktop | Controller | Touch |
 | --- | --- | --- | --- |
 | Move | WASD, arrows or click ground | Left stick | Drag the lower left joystick |
-| Skills | 1–4 or skill bar | A, LB, RB, RT | Four numbered buttons |
+| Skills | 1–4 or skill bar | A, LB, RB, RT | Four illustrated buttons |
 | Hold attack | Space or mouse on foe | Hold A | Hold 1 |
 | Roll | Shift | B | Roll |
 | Interact | E or click | X | Use |
 | Consumable | Q | Y | Tap active cup |
 | Pack | Esc or I | Start | Top right menu |
-| Wilderness map | M | Select | Map |
+| World map | M | Select | Tap Map or the minimap |
+| Quest journal | J | Pack → Journal | Tap Journal or the objective |
 | Fullscreen | F or Settings | Settings | Title screen or Settings |
 
 Use the left stick and A to select menu entries. Press B to go back. During scenes press Enter, Space or A to advance. Esc, B or Skip ends the current scene. Touch controls and their transparency are adjustable in Settings. Fullscreen availability depends on the browser.
 
 ## The coffee roads
 
-From Pike End, head to Starfall and visit the Guild for the main campaign. Each of twelve roasteries has 180 procedural chambers. A three-phase warden guards every fifteenth gate. In some rooms you must also shut the steam valves. The northern gate appears when the room is clear. The last seal brings you to Mara.
+Begin on the delivery road west of Pike End. Talk to Gwen at the wrecked cart. Cross the timber bridge, fight the cherry hounds and recover Nell’s cup. Follow the path to the village and look for Shon behind the counter at Supplies, southwest of the coffee fountain. His clue will lead you east to Duy. Close the two red valves, listen at the speaking pipe and meet Damien on the western approach to Starfall. Kieran runs the Guild in the castle on the north side of the square.
 
-Choose Wilds in either town to enter a single continuous landscape. Paths link 64 crossroads across the Arabica Wilds, Cold Brew Glacier, Dark Roast Caldera and Moonmilk Marsh. Travel between inns by map or walk across the borders. Watch for amber journal markers and for strangers calling from the road. You can pass them by and find them again in Stories & journals → Strangers. Follow four apron stars to Joel’s shrine. His blessing can bring a fallen party back once per expedition.
+Pike End and Starfall share the same overworld as the four biomes. Walk up to a door and use E, X or Use, or click the door marker. Talk to the person inside to buy supplies, bank your gold, craft at the roaster or visit the church. The fountain restores health and sets a rescue point. You can also rest at the inn in Starfall and read at its library. Choose Exit to return to the same street.
 
-The five named encounters have their own scenes and objectives. Other roads have runaway carts and sealed boilers. These optional events offer different choices and rewards. You can replay discovered scenes from the pack. The Salt Ledger holds twelve dungeon books, and sixteen loose journal pages tell stories from the wilderness.
+The 64 crossroads span the Arabica Wilds, Cold Brew Glacier, Dark Roast Caldera and Moonmilk Marsh. Seven rivers have 56 bridge crossings. The 17 enclosed sites have gates onto the roads. Look for cart yards, fenced crops, fortified pump stations, vaults and ruined shrines. Harvest beans and milk, upgrade equipment, and bank gold to protect it from the 10% rescue fee. Three matching armor pieces grant extra health. Equip one consumable at a time.
 
-Harvest coffee cherries, craft at a roaster and use the vault to protect gold from the 10% rescue fee. Equipment upgrades apply automatically. Three pieces of matching tier grant extra health. Equip one consumable at a time.
+### Maps and quests
+
+The corner map and the full parchment map show the main objective in gold and the optional pin in mint. Zoom from the regional map to street level to identify doors and yards. Tapping bare parchment zooms toward that point. Towns and four wayside inns unlock individually on arrival. Select an unlit waypoint to mark it for travel on foot. Only lit waypoints offer fast travel. Inn menus are also where you can mark a nearby guardian.
+
+The main story stays on the HUD. In Journal → Side quests, choose an entry and select Pin to HUD. Changing the pin keeps the previous quest in the Journal. Select the pinned entry again to remove it. Completed tasks have a separate list. Five named strangers, Joel’s shrine, runaway carts and boiler rescues have entries. A stranger’s clues lead to landmarks along the coffee roads, and the objective updates as you find each piece. Earn four apron stars to seek Joel’s blessing.
+
+Books & memories contains replayable conversations, the 12 dungeon ledger leaves and 16 wilderness journals. The Guild opens the campaign’s twelve roasteries in sequence. Each has 180 procedural chambers. Clear the waves, shut the valves where present and take the north gate. Every fifteenth gate has a three-phase warden. Each seal returns you to Kieran's castle, and the final seal brings you to Mara.
+
+### Sound
+
+Press Start, tap the canvas or press a key to enable browser audio. Settings → Music controls the soundtrack independently of Settings → All audio. A shared Web Audio mixer crossfades three recordings as you approach a boss and lowers the music during dialogue. The illustrated skills have individual attack or casting sounds. Creatures call, hit and fall with distance-sensitive effects. The game stores audio and control preferences in your browser.
 
 ## Drop-in online play
 
@@ -53,15 +64,16 @@ The original leader saves progress to that browser’s local storage. On departu
 
 ## Saves and scope
 
-New sessions resume at the beginning of the current chamber. Saves from the smaller world retain inventory and campaign progress. The new world places returning travelers near the first inn because its map coordinates changed.
+Saves resume in the world, the last interior or the current chamber. Existing inventory, side quests and campaign progress carry over. Saves without campaign progress start on the road. Established campaigns continue past the prologue. The active quest pin belongs to the player’s browser.
 
-The 20-hour target is unverified. Rooms and encounters reuse layouts, enemies and boss families. The named characters and Mara have recorded dialogue. Ambient calls, books, merchant menus and incidental roadside choices use text. The soundtrack crossfades between three movements.
+The 20-hour target is unverified. Rooms and encounters reuse layouts, enemies and boss families. The named characters and Mara have recorded dialogue. Ambient calls, books, merchant menus and incidental roadside choices use text.
 
 ## Browser checks
 
 With the game server running, Python Playwright installed and Chromium available at /usr/bin/chromium, run the following from the repository root.
 
+    node tests/routes.js
     python tests/fullscreen.py
     python tests/playthrough.py
 
-The fullscreen checks cover mouse, touch and keyboard input. The playthrough test uses temporary browser profiles and writes sample screenshots. It uses accelerated fixtures for combat, quest and ending checks.
+The Node movement test walks through every gate, bridge and town entrance. The fullscreen checks cover mouse, touch and keyboard input. The playthrough test uses temporary browser profiles and writes sample screenshots. It uses accelerated fixtures for combat, quest and ending checks.

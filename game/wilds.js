@@ -8,7 +8,16 @@ const roads=[-16300,-11400,-6800,-2300,2300,6800,11400,16300]
 const routes=[-9000,-6480,-3950,-1550,1550,3950,6480,9000]
 const bendY=x=>Math.round(121*Math.sin(x/430)+58*Math.cos(x/205))
 const bendX=y=>Math.round(132*Math.sin(y/310)+72*Math.cos(y/158))
-const roadY=(row,x)=>Y+routes[row]+bendY(x)
+function roadY(row,x){
+ let y=Y+routes[row]+bendY(x)
+ if(row!==3)return y
+ // The courier road levels out at the two market squares.
+ for(let [center,w,target] of [[11900,836,9250],[19720,886,9230]]){
+  const factor=Math.max(0,Math.min(1,1-(Math.abs(x-center)-w)/270))
+  y+=(target-y)*factor
+ }
+ return Math.round(y)
+}
 const roadX=(col,y)=>X+roads[col]+bendX(y)
 function junction(col,row){
  let x=X+roads[col],y=Y+routes[row]
@@ -17,8 +26,10 @@ function junction(col,row){
 }
 const camps=[junction(3,3),junction(4,3),junction(3,4),junction(4,4)]
 const guardians=camps.map(({x,y},i)=>({x:x+(i%2?1:-1)*1080,y:y+(i>1?1:-1)*800}))
-const encounters=[...camps.map(({x,y},i)=>({x:x+[270,-815,630,-1230][i],y:roadY(i>1?4:3,x+[270,-815,630,-1230][i])+24})),{x:X-860,y:roadY(3,X-860)-22}]
-const shrine={x:X-1180,y:roadY(4,X-1180)-55}
+const encounters=[...camps.map(({x,y},i)=>({x:x+[270,680,630,-1230][i],y:roadY(i>1?4:3,x+[270,680,630,-1230][i])+24})),{x:X-860,y:roadY(3,X-860)-22}]
+encounters[0].y-=560
+encounters[4].y-=740
+const shrine={x:18686,y:roadY(4,18686)-55}
 const monsters=['Cherry hound','Bean crow','Briar root','Briar Barista','Rime wolf','Cold brew wisp','Ice gargoyle','Frostgrind','Coal tusk','Kettle bat','Steam brute','Lord Cinder','Spore crab','Drowned pourer','Ink eel','Lady Lavender']
 const leaves=[
  ['The crooked scoop','Shon filed a notch into the reserve scoop. Every seventh measure fell short. The difference fed the miners who waited by his back door.'],
@@ -54,7 +65,7 @@ function roadJournal(page=0){
 }
 function atSite(n){
  if(n.kind==='Joel')return meetJoel()
- if(n.kind==='Rest'){s.rescued=false;for(let a of actors)a.hp=hp();return panel('Starbucks  ·  Wayside inn','The green apron means shelter. A hot Pike Place roast brings the party back to full health.',[['Order supplies',shop],['Craft at the roaster',brew],['Walk home to Pike End',()=>travel(0)]])}
+ if(n.kind==='Rest'){s.rescued=false;for(let a of actors)a.hp=hp();return panel('Starbucks  ·  Wayside inn','The green apron means shelter. A hot Pike Place roast brings the party back to full health.',[['Order supplies',shop],['Craft at the roaster',brew],['Waypoints',mapMenu]])}
  if(n.kind==='Journal'){
   if(!s.journal.includes(n.leaf)){s.journal.push(n.leaf);s.xp+=15}
   panel(...leaves[n.leaf],[])
@@ -65,16 +76,21 @@ function atSite(n){
  if(s.track==='p'+n.site)s.track=null
  save()
 }
+function inPrologue(x,y){
+ return s.journey<8&&x>9000&&x<20900&&Math.abs(y-roadY(3,x))<470
+}
 function populate(){
  storySave()
  for(let i=0;i<4;i++)if(!s.hunts.includes(i)){
   let {x,y}=guardians[i];mob(x,y,2,4+i*7,true,lords[i]);Object.assign(foes.at(-1),{beast:i*4+3,home:{x,y}})
  }
- buildEncounters()
+ buildEncounters();placeStory();storyMobs();addDoors();fieldHarvest()
  for(let r=0;r<8;r++)for(let i=0;i<7;i++){
   let id=r*7+i
   if(s.incidents?.[id]===2||hash(r,i,18)<.32)continue
   let x=Math.round(X+roads[i]+(roads[i+1]-roads[i])*(.26+hash(r,i,42)*.5))
+  if(r===3&&x<20900&&x>9000)continue
+  if(townAt(x,roadY(r,x),230)||blocked(x,roadY(r,x)))continue
   nodes.push({kind:id%2?'Runaway cart':'Sealed boiler',x,y:roadY(r,x),start:x,row:r,incident:id})
  }
  nodes.push({...shrine,site:-1,kind:'Joel'})
@@ -86,7 +102,7 @@ function frontier(){
  for(let i=Math.max(0,u-2);i<=Math.min(W/800-1,u+2);i++)for(let j=Math.max(0,v-2);j<=Math.min(H/540-1,v+2);j++){
   let k=i*100+j;if(explored.has(k))continue;explored.add(k)
   let x=Math.floor(i*800+100+hash(i,j,3)*600),y=Math.floor(j*540+100+hash(i,j,6)*340),b=biome(x,y)
-  if(hash(i,j,1)<.74&&!camps.some(p=>dist(p,{x,y})<560)&&!guardians.some(p=>dist(p,{x,y})<430)){
+  if(!fieldAt(x,y,100)&&!townAt(x,y,340)&&!inPrologue(x,y)&&hash(i,j,1)<.74&&!camps.some(p=>dist(p,{x,y})<560)&&!guardians.some(p=>dist(p,{x,y})<430)){
    let lv=1+b*2+Math.floor(Math.hypot(x-X,y-Y)/1900)
    for(let n=0;n<(hash(i,j,9)<.26?2:1);n++){
     let beast=b*4+Math.floor(hash(i,j,n+21)*3),px=x+85*n,py=y+24*n
@@ -94,7 +110,7 @@ function frontier(){
     Object.assign(foes.at(-1),{beast,cell:k,home:{x:px,y:py}})
    }
   }
-  if(hash(i,j,41)<.66&&!sites.some(p=>Math.hypot(p.x-i*800-400,p.y-j*540-270)<570))nodes.push({x:Math.round(i*800+90+hash(i,j,53)*610),y:Math.round(j*540+58+hash(i,j,45)*410),kind:'Harvest',cell:k})
+  if(!fieldAt(i*800+400,j*540+270,385)&&!townAt(i*800+400,j*540+270,388)&&hash(i,j,41)<.66&&!sites.some(p=>Math.hypot(p.x-i*800-400,p.y-j*540-270)<570))nodes.push(safePoint({x:Math.round(i*800+90+hash(i,j,53)*610),y:Math.round(j*540+58+hash(i,j,45)*410),kind:'Harvest',cell:k}))
  }
  for(let k of explored)if(Math.abs(Math.floor(k/100)-u)>2||Math.abs(k%100-v)>2)explored.delete(k)
  foes=foes.filter(f=>f.cell==null||explored.has(f.cell))
@@ -103,54 +119,48 @@ function frontier(){
  for(let i=0;i<5;i++)if(!s.discovered.includes(i)&&dist(a,encounters[i])<440){
   s.discovered.push(i);toast(castNames[i]+'  •  '+['Over here!','Watch the pipes!','Help!','Anybody there?','My pages!'][i]);save()
  }
- s.wx=a.x;s.wy=a.y
+ s.wx=a.x;s.wy=a.y;townProgress(a)
+ for(let i=2;i<6;i++)if(dist(a,destinations[i])<115)discover(i)
+ if(s.track?.startsWith('w')&&dist(a,destinations[+s.track.slice(1)])<100)s.track=null
 }
 function bearing(point){
- let a=actors[0],theta=Math.atan2(point.y-a.y,point.x-a.x)
+ let a=self(),theta=Math.atan2(point.y-a.y,point.x-a.x)
  return ['E','SE','S','SW','W','NW','N','NE'][(Math.round(theta*4/Math.PI)+8)%8]+'  '+Math.ceil(dist(point,a)/12)+' m'
-}
-function tracked(){
- if(!s.track)return
- if(s.track==='joel')return {...shrine,title:'Joel’s shrine'}
- let i=+s.track.slice(1)
- if(s.track[0]==='p')return {...sites[i],title:sites[i].kind}
- if(s.track[0]==='b')return s.hunts.includes(i)?null:{...guardians[i],title:lords[i]}
- let point=[...nodes,...foes].filter(n=>n.event===i&&n.piece!=null).sort((a,b)=>dist(a,actors[0])-dist(b,actors[0]))[0]||encounters[i]
- return {...point,title:s.quests[i]?objective(i):castNames[i]}
-}
-function mapMenu(){
- panel('The coffee roads','Travel to a wayside inn or follow a trail on foot. Roads lead to shrines, journals and reserve caches.',
- [...biomes.map((n,i)=>[n+'   /   '+(s.hunts.includes(i)?'Cleared':lords[i]),()=>trailMenu(i)]),['Strangers  ·  '+stars()+'/5',strangers],['Nearest unread journal',()=>{
- let p=sites.filter(n=>n.kind==='Journal'&&!s.journal.includes(n.leaf)).sort((a,b)=>dist(a,self())-dist(b,self()))[0]
- s.track=p?'p'+p.site:null;closeMenu();if(!p)toast('All journals collected')
- }],['Stop tracking',()=>{s.track=null;closeMenu()}]])
-}
-function trailMenu(i){
- let p=camps[i]
- panel(biomes[i],lords[i]+'   •   '+(s.hunts.includes(i)?'Defeated':bearing(guardians[i])),[
- ['Fast travel to inn',()=>{s.wx=p.x+28;s.wy=p.y+10;s.track=s.hunts.includes(i)?null:'b'+i;travel(3)}],
- ['Follow the guardian trail',()=>{s.track='b'+i;closeMenu()}],
- ['Walk to inn',()=>{s.track='p'+((i>1?35:27)+i%2);closeMenu()}]
- ],mapMenu)
 }
 function light(x,y,r,color){
  let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
 }
-const tiles=new Map(),cell=480
+const tiles=new Map(),cell=720
+let pathStone
+function pave(){
+ pathStone=document.createElement('canvas')
+ pathStone.width=360;pathStone.height=240
+ const g=pathStone.getContext('2d')
+ g.filter='saturate(67%) brightness(96%)'
+ g.drawImage(art.roads,3,3,620,620,0,0,360,240)
+}
 function makeTile(col,row){
  let cv=document.createElement('canvas');cv.width=cv.height=cell
- let ctx=cv.getContext('2d'),x=col*cell,y=row*cell
+ let ctx=cv.getContext('2d',{willReadFrequently:true}),x=col*cell,y=row*cell
  // Blend the four source textures along irregular, broad climate bands.
  function terrain(i){
   ctx.save();ctx.translate(col%2?cell:0,row%2?cell:0);ctx.scale(col%2?-1:1,row%2?-1:1)
-  ctx.drawImage(art.ground,i%2*627,Math.floor(i/2)*627,627,627,0,0,cell,cell)
+  const sx=i%2*627+9,sy=Math.floor(i/2)*627+9
+  ctx.drawImage(art.ground,sx,sy,609,609,0,0,cell,cell)
+  ctx.globalAlpha=[.74,.72,.8,.86][i]
+  ctx.drawImage(art.valleys,sx,sy,609,609,0,0,cell,cell)
   ctx.restore()
  }
- let b=biome(x+240,y+240)
- if(Math.abs(x-X)>2700&&Math.abs(y-Y)>2300)terrain(b)
+ let b=biome(x+cell/2,y+cell/2)
+ const eastBlend=Math.abs(x+cell/2-X)<2370,southBlend=Math.abs(y+cell/2-Y)<2000
+ if(!eastBlend&&!southBlend)terrain(b)
  else {
   let imgs=[]
-  for(let k=0;k<4;k++){terrain(k);imgs.push(ctx.getImageData(0,0,cell,cell))}
+  for(let k=0;k<4;k++){
+   let source=(eastBlend?k%2:b%2)+(southBlend?k&2:b&2)
+   if(!imgs[source]){terrain(source);imgs[source]=ctx.getImageData(0,0,cell,cell)}
+   imgs[k]=imgs[source]
+  }
   let result=ctx.createImageData(cell,cell)
   for(let j=0;j<cell;j+=4)for(let i=0;i<cell;i+=4){
    let u=x+i,v=y+j,noise=hash(u/4,v/4,3)-.5
@@ -160,15 +170,32 @@ function makeTile(col,row){
   }
   ctx.putImageData(result,0,0)
  }
- // Broken flagstones follow the old delivery routes.
- for(let j=0;j<cell;j+=6)for(let i=0;i<cell;i+=12){
-  let u=x+i,v=y+j
-  let gap=Math.min(...routes.map(d=>Math.abs(v-Y-d-bendY(u))),...roads.map(d=>Math.abs(u-X-d-bendX(v))*.7))
-  let h=hash(u,v,8)
-  if(gap>29+h*18)continue
-  ctx.fillStyle='rgba(172,142,113,'+(.12+h*.27)+')'
-  ctx.fillRect(i+(j%12?3:0),j,10,5)
+ // Stamp the original cobbles through a mottled mask along delivery routes.
+ if(!routes.some(d=>Math.abs(y+cell/2-Y-d)<cell/2+240)&&!roads.some(d=>Math.abs(x+cell/2-X-d)<cell/2+280))return cv
+ const path=document.createElement('canvas');path.width=path.height=cell
+ const g=path.getContext('2d')
+ const rows=routes.map((d,r)=>r).filter(r=>Math.abs(y+cell/2-Y-routes[r])<cell/2+240)
+ const cols=roads.map((d,r)=>r).filter(r=>Math.abs(x+cell/2-X-roads[r])<cell/2+280)
+ const hs=[],vs=[]
+ const paths=yards.filter(p=>p.x>=x-85&&p.x<=x+cell+85&&p.road>y&&p.top<y+cell)
+ for(let i=0;i<cell;i+=6){
+  hs[i]=rows.map(r=>roadY(r,x+i))
+  vs[i]=cols.map(r=>roadX(r,y+i))
  }
+ g.fillStyle='#fff'
+ for(let j=0;j<cell;j+=6)for(let i=0;i<cell;i+=6){
+  let gap=Infinity
+  for(const yy of hs[i])gap=Math.min(gap,Math.abs(y+j-yy))
+  for(const xx of vs[j])gap=Math.min(gap,Math.abs(x+i-xx)*.7)
+  for(let p of paths)if(y+j>=p.y-138&&y+j<=p.road)gap=Math.min(gap,Math.abs(x+i-p.x)*.97)
+  if(gap>65)continue
+  g.globalAlpha=clamp((53-gap+hash(x+i,y+j,8)*14)/32,0,.96)
+  g.fillRect(i,j,6,6)
+ }
+ g.globalAlpha=1;g.globalCompositeOperation='source-in'
+ g.fillStyle=g.createPattern(pathStone,'repeat')
+ g.fillRect(0,0,cell,cell)
+ ctx.drawImage(path,0,0)
  return cv
 }
 function landscape(){
@@ -178,27 +205,47 @@ function landscape(){
   if(!tiles.has(k)){if(tiles.size>=30)tiles.delete(tiles.keys().next().value);tiles.set(k,makeTile(i,j))}
   c.drawImage(tiles.get(k),i*cell,j*cell)
  }
+ waterAndWalls();drawTowns();fieldProps(layers)
  let local=sites.filter(n=>Math.abs(n.x-cx-480)<850&&Math.abs(n.y-cy-270)<680)
  for(let n of local){
+  if(fieldAt(n.x,n.y))continue
   let prop=n.b*4+(['Rest','Reserve'].includes(n.kind)?1:2)
-  layers.push({...n,prop,w:n.kind==='Rest'?235:162})
+  layers.push({...n,sheet:n.kind==='Rest'?'props':'outposts',prop,w:n.kind==='Rest'?235:162})
   layers.push({x:n.x+105,y:n.y+15,prop:n.b*4+3,w:78})
   light(n.x+35,n.y-30,175,'#ffab3f50')
  }
  for(let i=Math.floor(cx/180)-1;i<(cx+1160)/180;i++)for(let j=Math.floor(cy/125);j<(cy+800)/125;j++){
   let x=Math.floor(i*180+hash(i,j,8)*162),y=Math.floor(j*125+hash(i,j,6)*120)
   let q=hash(i,j,15)
-  if(q<.29||guardians.some(p=>dist(p,{x,y})<305)||encounters.some(p=>Math.hypot(x-p.x,y-p.y)<171)||local.some(n=>dist(n,{x,y})<185)||routes.some(d=>Math.abs(y-Y-d-bendY(x))<58)||roads.some(d=>Math.abs(x-X-d-bendX(y))<72))continue
+  if(fieldAt(x,y,69)||townAt(x,y,65)||blocked(x,y)||storyStops.some(p=>Math.hypot(p.x-x,p.y-y)<145)||q<.29||guardians.some(p=>dist(p,{x,y})<305)||encounters.some(p=>Math.hypot(x-p.x,y-p.y)<171)||local.some(n=>dist(n,{x,y})<185)||routes.some((d,r)=>Math.abs(y-roadY(r,x))<83)||roads.some(d=>Math.abs(x-X-d-bendX(y))<72))continue
   let b=biome(x+(hash(i,j,4)-.5)*2140,y+(hash(i,j,5)-.5)*1630)
-  let w=90+Math.floor(hash(i,j,7)*100)
-  if(q>.88){layers.push({x,y,prop:b*4+3,w:67});continue}
-  layers.push({x,y,prop:b*4,w})
+  let w=83+Math.floor(hash(i,j,7)*83)
+  if(q>.83){
+   if(b||q>.985)layers.push({x,y,sheet:'props',prop:b*4+2,w:78})
+   continue
+  }
+  layers.push({x,y,sheet:q>.4?'props':'outposts',prop:b*4,w})
  }
  if(dist({x:cx+480,y:cy+270},shrine)<950)layers.push({x:shrine.x-72,y:shrine.y-20,prop:2,w:178})
- light(actors[0].x,actors[0].y,228,'#f1b25634')
+ light(actors[0].x,actors[0].y,228,'#f1b25619')
  return layers
 }
 function drawNode(n,x,y){
+ if(n.town!=null)return doorLabel(n,x,y)
+ if(n.stage!=null)return drawStop(n,x,y)
+ if(n.piece!=null&&n.event!=null){
+  const [p,name]=searchSites[n.event][n.piece]
+  if(!fieldAt(x,y))sprite('outposts',[7,6,8,14,2][n.event],x-76,y-28,110)
+  label(name,x,y-118,14,gold)
+ }
+ if(n.kind==='Rest'){
+  let i=destinations.findIndex(p=>p.site===n.site)
+  let known=s.waypoints.includes(i)
+  light(x,y-20,68,known?'#2bffb987':'#ffad4288')
+  jewel(x,y-24,8,known?mint:gold)
+  label(destinations[i].name,x,y+9,16,known?mint:gold)
+  return
+ }
  if(n.incident!=null){
   sprite('outposts',n.incident%2?7:10,x,y,120)
   label(n.kind,x,y-118,16,gold);return
@@ -212,52 +259,11 @@ function drawNode(n,x,y){
   return
  }
  if(n.kind==='Sack')sprite('outposts',3,x,y,70)
- if(n.site!=null){label(n.kind+'  ◆',x,y-12,16,n.kind==='Rest'?mint:gold);return}
- if(n.kind==='Harvest')sprite('props',0,x,y,53)
+ if(n.site!=null){if(fieldAt(n.x,n.y))sprite('outposts',3,x+4,y+22,53);label(n.kind+'  ◆',x,y-12,16,n.kind==='Rest'?mint:gold);return}
+ if(n.kind==='Harvest')sprite('outposts',3,x,y,56)
  else if(n.kind==='Valve'){box(x-16,y-34,32,34);label('⚙',x,y-17,24,gold)}
  else if(['Ledger','Page','Badge'].includes(n.kind)){box(x-14,y-30,28,30);rect(x-9,y-26,19,22,'#bd4725');rect(x-6,y-19,13,3,gold)}
  label(n.kind==='Harvest'?'◆':n.kind,x,y-42,n.kind==='Next gate'?23:16,gold)
-}
-// An illustrated road key, rendered from the same coordinates as the overworld.
-function atlas(){
- rect(0,0,960,540,'#090511c7')
- box(26,26,908,488)
- label('The coffee roads',480,59,24,gold)
- let ox=48,oy=119,w=530,h=298
- rect(ox-2,oy-2,w+4,h+4,'#b88856')
- c.save()
- c.beginPath();c.rect(ox,oy,w,h);c.clip()
- for(let i=0;i<w;i+=4)for(let j=0;j<h;j+=4){
-  let b=biome(W*i/w,H*j/h)
-  rect(ox+i,oy+j,4,4,['#213f35','#273b51','#4c2d26','#3a2c46'][b])
-  if(hash(i,j)>.5)rect(ox+i,oy+j,4,4,'#0d08122e')
- }
- let point=p=>[ox+p.x*w/W,oy+p.y*h/H]
- c.strokeStyle='#d2b0846b';c.lineWidth=1.2
- for(let i=0;i<8;i++)for(let axis of [0,1]){
-  c.beginPath()
-  for(let k=0;k<=(axis?H:W);k+=180){
-   let p=axis?{x:roadX(i,k),y:k}:{x:k,y:roadY(i,k)}
-   c.lineTo(...point(p))
-  }
-  c.stroke()
- }
- for(let p of sites){
-  let [x,y]=point(p),read=s.caches.includes(p.site)||(p.kind==='Journal'&&s.journal.includes(p.leaf))
-  rect(x-2,y-2,5,5,read?'#604e46':p.kind==='Journal'?gold:p.kind==='Rest'?mint:'#aa8c69')
- }
- for(let i=0;i<4;i++){
-  let [x,y]=point(guardians[i])
-  if(!s.hunts.includes(i))label('×',x,y,20,'#ff8669')
-  label(biomes[i],ox+(i%2?.755:.245)*w,oy+(i>1?.74:.24)*h,15,white)
- }
- let dest=tracked()
- if(dest)circle(...point(dest),8,'#00000066',gold)
- circle(...point(actors[0]),5,'#fff6d3',ink)
- c.restore()
- label('● You     × Guardian     ◆ Journal',313,446,15,gold)
- label('Select an inn or follow a trail on foot.',313,471,15,white)
- ;[...menu.rows,['‹  Back',menu.back]].forEach(([name,fn],i)=>button(i<4?biomes[i]:name,752,117+i*48,312,39,fn,focus===i,16))
 }
 // Incidental roadside events only become visible close to the party.
 function roadside(a){
@@ -265,12 +271,13 @@ function roadside(a){
  for(let n of nodes){
   if(n.incident==null)continue
   if(dist(a,n)<320&&!s.incidents[n.incident]){
-   s.incidents[n.incident]=1
+   s.incidents[n.incident]=1;(s.roadSites??={})[n.incident]={x:n.x,y:n.y}
    toast(n.kind==='Runaway cart'?'A cart rattles downhill!':'A bell rings inside the broken boiler.')
   }
   if(s.incidents[n.incident]===1&&n.kind==='Runaway cart'){
-   n.x+=Math.min(5,(t-(n.last??t))*95);n.last=t
-   if(n.x>n.start+650)n.x=n.start-160
+   let nx=n.x+Math.min(5,(t-(n.last??t))*95);n.last=t
+   if(!blocked(nx,roadY(n.row,nx)))n.x=nx
+   if(n.x>n.start+650)n.x=n.start
    n.y=roadY(n.row,n.x)
   }
  }
@@ -279,7 +286,7 @@ function roadChoice(n){
  let id=n.incident
  if(s.incidents[id]===2)return
  let finish=(str,g)=>{
-  s.incidents[id]=2;s.g+=g;nodes=nodes.filter(p=>p.incident!==id);closeMenu();toast(str)
+  s.incidents[id]=2;(s.outcomes??={})[id]=str;if(opt.pin==="r"+id)opt.pin=null;s.g+=g;nodes=nodes.filter(p=>p.incident!==id);closeMenu();toast(str)
  }
  if(n.kind==='Runaway cart')panel('A runaway coffee cart','You catch the brake. Inside are bags of Pike Place roast meant for a night shelter. A guild bounty is pinned to the seat.',[
  ['Return the load to the shelter',()=>{s.bag[0]+=4;finish('The shelter sends four lattes • +15 G',15)}],
