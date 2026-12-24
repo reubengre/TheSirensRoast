@@ -529,7 +529,7 @@ async function load(name){
 prepareAudio()
 label('Roasting…',480,270,24)
 window.addEventListener('pagehide',()=>{if(leader()&&mode==='play')save()})
-Promise.all(['title','pike','starfall','indoors','keepers','valleys','roads','barriers','dungeon','boss','ground','outposts','crew','critters','portraits','props','cast','rooms','skills','atlas'].map(load)).then(()=>{shadeTowns();pave();ready=true;requestAnimationFrame(frame)}).catch(()=>{
+Promise.all(['title','pike','starfall','indoors','keepers','valleys','roads','barriers','dungeon','boss','ground','outposts','crew','critters','portraits','props','cast','rooms','skills','atlas'].map(load)).then(()=>{shadeTowns();pave();prepareMaterials();ready=true;requestAnimationFrame(frame)}).catch(()=>{
  rect(0,0,960,540,ink);label('A shipment was lost. Tap to retry.',480,270,22)
  canvas.onpointerdown=()=>location.reload()
 })

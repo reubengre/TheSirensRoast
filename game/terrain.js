@@ -166,39 +166,111 @@ function clickRoute(a,b){
  }
  return null
 }
+// Bake palette variants once. Green in the source marks moss and ground cover.
+const materials=[]
+function prepareMaterials(){
+ const palettes=[
+  ['#17121b','#594134','#b69662','#ffe1a4','#658431','#302614'],
+  ['#101835','#425482','#89add1','#ecfaff','#ceeaff','#4382b8'],
+  ['#120f20','#39303d','#744243','#d58152','#bf4820','#ff9a32'],
+  ['#100e22','#342743','#705484','#c69ccc','#39726a','#56dedc']
+ ]
+ for(const colors of palettes){
+  const rgb=colors.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)))
+  function bake(img,rock){
+   const sheet=document.createElement('canvas')
+   sheet.width=img.width;sheet.height=img.height
+   const g=sheet.getContext('2d')
+   g.drawImage(img,0,0)
+   const pixels=g.getImageData(0,0,sheet.width,sheet.height),d=pixels.data
+   for(let i=0;i<d.length;i+=4){
+    if(!d[i+3])continue
+    const r=d[i],green=d[i+1],b=d[i+2]
+    const moss=green>b*1.45&&green>=r*.94
+    const water=rock&&b>r*1.4&&green>r*1.2
+    const l=(r*.3+green*.56+b*.14)
+    const v=Math.min(2.999,l/78),lo=Math.floor(v),f=v-lo
+    for(let k=0;k<3;k++){
+     let value=rgb[lo][k]*(1-f)+rgb[lo+1][k]*f
+     if(moss)value=rgb[4][k]*Math.min(1.3,l/130)
+     if(water)value=.68*d[i+k]+.32*rgb[1][k]
+     d[i+k]=.13*d[i+k]+.87*value
+    }
+   }
+   g.putImageData(pixels,0,0)
+   return sheet
+  }
+  materials.push({stone:bake(art.barriers,false),rock:bake(art.roads,true),cap:colors[4],accent:colors[5]})
+ }
+}
+function weathering(x,y,width,b,cliff){
+ const mat=materials[b]
+ for(let i=0;i<width;i+=6){
+  const r=hash(x+i,y,93),u=x+i,w=Math.min(width-i,6)
+  if(b===1){
+   rect(u,y-2,w,4+Math.floor(r*4),'#d6ebff')
+   rect(u,y-2,w,2,'#f3fcff')
+   if(r>.69){
+    rect(u,y+4,3,7+r*8,'#81bdea')
+    rect(u,y+4,1,11+r*8,'#ddfaff')
+   }
+  }else if(b===2){
+   if(r>.84){
+    let px=u
+    for(let j=0;j<(cliff?12:4);j++){
+     px+=hash(u,j)> .5?2:-2
+     rect(px-1,y+j*4,4,5,'#ac321e')
+     rect(px,y+j*4,2,4,mat.accent)
+    }
+   }
+  }else if(r>.49){
+   const len=4+Math.floor(r*13)
+   rect(u,y,w,5,mat.cap)
+   for(let j=0;j<len;j+=4)rect(u+(j%8?2:0),y+j,3,5,j%8?mat.cap:'#284531')
+   if(r>.86){
+    rect(u,y+len,4,4,b===3?mat.accent:'#c82f29')
+    rect(u,y+len,2,1,'#ffebbb')
+   }
+  }
+ }
+}
 function drawBarrier(w){
  let {x,y,w:width,h,type}=w
- const upright=width<h
+ const upright=width<h,b=biome(x+width/2,y+h/2),mat=materials[b]
  if(type!=='cliff'){
   const rail=type==='fence'
   if(upright){
-   c.drawImage(art.barriers,rail?1985:1767,9,rail?112:144,704,x-4,y-20,width+8,h+32)
+   c.drawImage(mat.stone,rail?1985:1767,9,rail?112:144,704,x-4,y-20,width+8,h+32)
+   for(let j=0;j<h;j+=Math.round((h+32)/(rail?3.8:5)))weathering(x+2,y-16+j,width-4,b,false)
   }else{
    const count=Math.ceil(width/(rail?320:540))
    for(let i=0;i<count;i++){
     const w=width/count
-    c.drawImage(art.barriers,11,rail?444:105,1651,rail?232:252,x+i*w-4,y-(rail?31:45),w+8,h+(rail?35:49))
+    c.drawImage(mat.stone,11,rail?444:105,1651,rail?232:252,x+i*w-4,y-(rail?31:45),w+8,h+(rail?35:49))
    }
+   const n=rail?4:8
+   for(let j=0;j<=n;j++)weathering(x+Math.round(j*(width-width/(n*1.7))/n),y-(rail?30:41),Math.floor(width/(n*1.7)),b,false)
   }
   return
  }
  if(upright){
   for(let dy=0;dy<h;dy+=77){
    const size=Math.min(h-dy,77)
-   c.drawImage(art.roads,753,637,164,size*6,x-2,y+dy-10,width+4,size+1)
+   c.drawImage(mat.rock,753,637,164,size*6,x-2,y+dy-10,width+4,size+1)
   }
   return
  }
- const b=biome(x,y)
- const band=['#6a8936','#d4e6ff','#b9522b','#9075b2'][b]
+
  for(let dx=0;dx<width;dx+=18){
   const u=x+dx,size=Math.min(width-dx,18)
   const top=32+Math.round(8*Math.sin(u/64)+6*hash(u,y))
   const end=2+Math.round(hash(u,y,22)*8)
-  c.drawImage(art.roads,638+(dx%144)*3.7,668,68,548,u,y-top,size,h+top+end)
+  const local=biome(u,y),band=materials[local].cap
+  c.drawImage(materials[local].rock,638+(dx%144)*3.7,668,68,548,u,y-top,size,h+top+end)
   rect(u,y-top,size,4,band)
   for(let k=0;k<size;k+=4)rect(u+k,y-top-3,4,4+Math.floor(hash(u,k)*10),band)
-  if(hash(u,y,77)<.13)sprite('props',b*4+2,u,y+h+14,34)
+  weathering(u,y-top,size,local,true)
+  if(local&&hash(u,y,77)<.11)sprite('props',local*4+2,u,y+h+14,34)
  }
 }
 function waterAndWalls(){
@@ -207,14 +279,14 @@ function waterAndWalls(){
   for(let y=cy-cy%3;y<cy+548;y+=3){
    let x=waterX(i,y),r=hash(i,y)
    const phase=y%480,src=phase<240?phase:477-phase
-   c.drawImage(art.roads,631,3+src*2.56,620,8,Math.round(x)-120,y,240,3)
+   c.drawImage(materials[biome(x,y)].rock,631,3+src*2.56,620,8,Math.round(x)-120,y,240,3)
    if(r<.24)rect(x-72+Math.floor(hash(i,y,9)*135)+Math.round(6*Math.sin(now*2+y)),y,5+r*24,1,'#b8f7f989')
   }
  }
  for(const p of bridges){
   if(Math.abs(p.x-cx-480)>650||Math.abs(p.y-cy-270)>366)continue
   let x=p.x-120,y=p.y-34
-  c.drawImage(art.roads,4,773,618,306,x-8,y-33,256,128)
+  c.drawImage(materials[biome(p.x,p.y)].rock,4,773,618,306,x-8,y-33,256,128)
   for(let dx of [0,240]){light(x+dx,y-22,54,'#f587197d');rect(x+dx-3,y-28,7,10,'#ffe09e')}
  }
  for(const w of walls)if(w.x+w.w>=cx&&w.x<cx+960&&w.y+w.h>=cy&&w.y<cy+590)drawBarrier(w)
