@@ -1,6 +1,6 @@
-# The Siren’s Roast
+# The Siren’s Roast • The First Pour
 
-A landscape dark-fantasy action RPG set along the coffee roads of Starfall. Every sixth name has vanished from the ledger, but Shon still pours six cups.
+The bells have stopped. Black fog is sliding down the ridge toward Briarwell. Coax a last flame from the Elder’s lantern, take a cracked coffee filter to Ironward, and follow the pipes to the Grand Cathedral.
 
 ## Start a game
 
@@ -30,50 +30,54 @@ Select a class at the start. In either town, open the pack to change class. The 
 | Interact | E or click | X | Use |
 | Consumable | Q | Y | Tap active cup |
 | Pack | Esc or I | Start | Top right menu |
-| World map | M | Select | Tap Map or the minimap |
-| Quest journal | J | Pack → Journal | Tap Journal or the objective |
+| Chapter map | M | Select | Tap Map |
+| Quest journal | J | Pack → Journal | Tap the objective |
 | Fullscreen | F or Settings | Settings | Title screen or Settings |
 
 Use the left stick and A to select menu entries. Press B to go back. During scenes press Enter, Space or A to advance. Esc, B or Skip ends the current scene. Touch controls and their transparency are adjustable in Settings. Fullscreen availability depends on the browser.
 
-## The coffee roads
+## The five acts
 
-Begin on the delivery road west of Pike End. Talk to Gwen at the wrecked cart. Cross the timber bridge, fight the cherry hounds and recover Nell’s cup. Follow the path to the village and look for Shon behind the counter at Supplies, southwest of the coffee fountain. His clue will lead you east to Duy. Close the two red valves, listen at the speaking pipe and meet Damien on the western approach to Starfall. Kieran runs the Guild in the castle on the north side of the square.
+The gold marker tracks the main story. Turquoise markers indicate open buildings. Follow the dirt trail, use bridges to cross the water, and walk to an unlocked exit or interact with it. The chapter map offers only reached places, with the current objective first. There are no side quests.
 
-Pike End and Starfall share the same overworld as the four biomes. Walk up to a door and use E, X or Use, or click the door marker. Talk to the person inside to buy supplies, bank your gold, craft at the roaster or visit the church. The fountain restores health and sets a rescue point. You can also rest at the inn in Starfall and read at its library. Choose Exit to return to the same street.
+1. **Cold Hearth**. Repair the lantern beside the cottage. Follow Shon through Willow Mill and Ash-Pine Ridge to the Ironward market. Talk to Gwen at the gate. Duy works in the Roaster. Find Damien in the Bean Vault.
+2. **The Belfry Cistern**. Bring both halves of the bell-tender’s record to the Ledger Hall above the square. Recover the Copper-Flange Core and forge Sootplate. Meet Kieran in the Tavern.
+3. **Twin Drums & Cold Archive**. Take the foundry key to the Warden’s shift. At the fountain, choose between descending to the Velvet Siren for the original record and Sirenmail or reconstructing the evidence in the Ledger Hall. The choice persists. The fourth field book is exclusive to the descent.
+4. **The Living Pour**. Match the pipe chart to the records in the Vault. Take Kieran’s keys across Cold Brew Pass and the High Court to the Cathedral Vestibule.
+5. **Sanctum Overpressure**. Meet Joel at the double valves. Watch for the relief rune halfway through the last battle. Use it before attacking again.
 
-The 64 crossroads span the Arabica Wilds, Cold Brew Glacier, Dark Roast Caldera and Moonmilk Marsh. Seven rivers have 56 bridge crossings. The 17 enclosed sites have gates onto the roads. Look for cart yards, fenced crops, fortified pump stations, vaults and ruined shrines. Harvest beans and milk, upgrade equipment, and bank gold to protect it from the 10% rescue fee. Three matching armor pieces grant extra health. Equip one consumable at a time.
+Damien fits each recovered armor set during the story. The Vault also protects deposited gold. A rescue costs 10% of carried gold. Pick cherries along the road for supplies. Brew tonics and improve your weapon at the Roaster. The fountain restores your party’s health. The Memories section in the journal replays the scenes you have seen.
 
-### Maps and quests
+## Puzzles and fieldwork
 
-The corner map and the full parchment map show the main objective in gold and the optional pin in mint. Zoom from the regional map to street level to identify doors and yards. Tapping bare parchment zooms toward that point. Towns and four wayside inns unlock individually on arrival. Select an unlit waypoint to mark it for travel on foot. Only lit waypoints offer fast travel. Inn menus are also where you can mark a nearby guardian.
+The 90 stops across both paths include conversations, rooms, crossings, bosses and returns to town. There are 46 tabletop mechanisms and 11 field challenges across the two routes. Monsters belong to specific rooms and stay defeated. There are no timed waves or respawn quotas.
 
-The main story stays on the HUD. In Journal → Side quests, choose an entry and select Pin to HUD. Changing the pin keeps the previous quest in the Journal. Select the pinned entry again to remove it. Completed tasks have a separate list. Five named strangers, Joel’s shrine, runaway carts and boiler rescues have entries. A stranger’s clues lead to landmarks along the coffee roads, and the objective updates as you find each piece. Earn four apron stars to seek Joel’s blessing.
-
-Books & memories contains replayable conversations, the 12 dungeon ledger leaves and 16 wilderness journals. The Guild opens the campaign’s twelve roasteries in sequence. Each has 180 procedural chambers. Clear the waves, shut the valves where present and take the north gate. Every fifteenth gate has a three-phase warden. Each seal returns you to Kieran's castle, and the final seal brings you to Mara.
-
-### Sound
-
-Press Start, tap the canvas or press a key to enable browser audio. Settings → Music controls the soundtrack independently of Settings → All audio. A shared Web Audio mixer crossfades three recordings as you approach a boss and lowers the music during dialogue. The illustrated skills have individual attack or casting sounds. Creatures call, hit and fall with distance-sensitive effects. The game stores audio and control preferences in your browser.
+- For the pipes, rotate the pieces until the entire network lights up. For the red valves, an action affects the selected valve and its orthogonal neighbours.
+- On soot prints, fill the runs of squares shown at the edges. Leave at least one gap between runs. Crosses help mark empty squares.
+- For pouring, choose a source and then a destination. A hint selects the source and highlights the destination.
+- For ciphers, enter distinct numbers. Gold counts exact matches and blue counts misplaced matches. Tap an entered digit again to remove it.
+- Move the cursor with arrows or the left stick. E or A selects. H or Y gives a hint. Backspace or LB undoes a move. R or RB resets the mechanism. Use Esc or B to leave. You can also tap the controls.
+- For live field challenges, use J or the top objective to reread a clue. Operate the bells, hatches and lamps directly. Carry sparks between lanterns before they expire. Steam grates change colour before a blast.
 
 ## Drop-in online play
 
-Choose Pack → Online party → Host online and copy the invite link. Friends open it, press Start and pick their classes. They can also join by code from the same server. Each player controls their own hero. The party shares supplies, gear, level and story progress. The leader controls travel and dialogue. Stand beside a fallen ally to revive them. The world continues during online menus. Keep the leader’s tab active.
+Choose Pack → Online party → Host online and copy the invite link. Friends open it, press Start and pick their classes. They can also join by code from the same server. Each player controls their own hero. The party shares supplies, gear, level and story progress. The leader controls travel and dialogue. Stand beside a fallen ally to revive them. Players can work on the same mechanism together. The leader manages hints and closes the board. Online play continues during ordinary menus. Keep the leader’s tab active.
 
 The original leader saves progress to that browser’s local storage. On departure the next connected player takes over the live session. Visiting players keep their own solo saves separate. After leadership changes, the party’s further progress stays in memory. Empty rooms expire. The relay is for trusted friends and has no accounts or public matchmaking.
 
-## Saves and scope
+## Saves, audio and timing
 
-Saves resume in the world, the last interior or the current chamber. Existing inventory, side quests and campaign progress carry over. Saves without campaign progress start on the road. Established campaigns continue past the prologue. The active quest pin belongs to the player’s browser.
+The game saves to this browser under caldora5. This campaign starts separately from the older open-world save. Inventory, completed story stops, defeated monsters, found books, puzzles, party equipment and position persist. In-progress combat resets on reload. Reloading a cutscene resumes after it. Open Memories to replay it.
 
-The 20-hour target is unverified. Rooms and encounters reuse layouts, enemies and boss families. The named characters and Mara have recorded dialogue. Ambient calls, books, merchant menus and incidental roadside choices use text.
+The six leads have selected spoken lines. Other lines, including the Elder, Archivist and boss dialogue, are subtitled with sound cues. All three levels of music, voices, effects, locations and sprites ship with the game. The audio engine unlocks on your first interaction. Use Settings on the title screen to adjust it.
+
+The design target is about five hours across five acts. A timed playtest is still needed to verify the length. Time varies with puzzle solving, hints, scene skipping and the Archive route. Journal → Time by act records foreground play including puzzles and story scenes, excluding ordinary menus and memory replays.
 
 ## Browser checks
 
-With the game server running, Python Playwright installed and Chromium available at /usr/bin/chromium, run the following from the repository root.
+With the game server running, Python Playwright installed and Chromium available at /usr/bin/chromium, run these from the repository root.
 
-    node tests/routes.js
-    python tests/fullscreen.py
     python tests/playthrough.py
+    python tests/fullscreen.py
 
-The Node movement test walks through every gate, bridge and town entrance. The fullscreen checks cover mouse, touch and keyboard input. The playthrough test uses temporary browser profiles and writes sample screenshots. It uses accelerated fixtures for combat, quest and ending checks.
+The integration suite walks to outdoor points, verifies board saves and runs both story routes using accelerated combat, direct interactions and hints. It also checks all twelve skills, online scaling, synchronized scenes, host handoff, guest puzzle input, touch movement and fullscreen controls.

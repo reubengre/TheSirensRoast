@@ -7,7 +7,7 @@ const mixer = {
 function decodeTrack(key){
   if(mixer.pending[key])return mixer.pending[key]
   const ctx=mixer.ctx
-  return mixer.pending[key]=fetch(key+'.mp3?v=3').then(response=>{
+  return mixer.pending[key]=fetch(key+'.mp3?v=5').then(response=>{
     if(!response.ok)throw Error(key+' failed to load')
     return response.arrayBuffer()
   }).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
@@ -28,7 +28,7 @@ function prepareAudio(){
   limiter.threshold.value=-6
   limiter.ratio.value=8
   mixer.master.connect(limiter).connect(ctx.destination)
-  for(const name of ['0','effects','npc2','1','2',...Object.keys(clips)])decodeTrack(name)
+  for(const name of ['0','effects','1','2',...Object.keys(clips)])decodeTrack(name)
 }
 function unlock(){
   prepareAudio()
@@ -57,7 +57,7 @@ function unlock(){
 function mixAudio(){
   if(!mixer.enabled)return
   const intensity=mode==='title'?0:foes.some(f=>f.big&&dist(f,actors[0])<800)?2:
-    dungeon()?.65+1.2*(s.room%15)/14:0
+    dungeon()?.65+.22*(objective()?.act||0):0
   const key=[opt.music,opt.audio,intensity,cut>=0].join('/')
   if(key===mixer.mixKey)return
   mixer.mixKey=key
@@ -88,15 +88,18 @@ function stopSpeech(){
 function playVoice(){
   stopSpeech()
   if(cut<0)return
-  const id=cut, name=cut<6?'voice':'npc'+Math.floor((cut-6)/12),index=cut<6?cut:(cut-6)%12
+  const id=cut,{who,index,text}=cue(),name='lead'+who
+  const clip=clips[name]?.[index]
   beatStart=performance.now()
-  after=beatStart+clips[name][index][1]*1000+210
+  const rate=who===3?.99:1.11
+  after=beatStart+(clip?clip[1]*1000/rate+135:Math.max(2400,text.length*47))
   if(!opt.audio||!mixer.ctx)return
+  if(!clip){localEffect(who>=8&&who<12?16:21,self().x,self().y,.22);return}
   const started=beatStart
   decodeTrack(name).then(buffer=>{
     if(!buffer||cut!==id||started!==beatStart)return
-    mixer.speech=playSample(name,index,1.06)
-    after=performance.now()+clips[name][index][1]*1000+210
+    mixer.speech=playSample(name,index,1.06,rate)
+    after=performance.now()+clip[1]*1000/rate+135
   })
 }
 function localEffect(index,x,y,volume){
@@ -113,7 +116,7 @@ function soundAt(index,p,volume=.6){
   if(leader()&&ids.length>1)mixer.events.push([index,p.x,p.y,volume])
 }
 function creatureSound(f){
-  const type=f.big?16:f.beast==null?(f.type===2?15:14):[12,13,14,16,12,14,15,16,12,13,15,16,14,15,12,16][f.beast]
+  const type=f.big?16:({8:14,9:15,10:13,11:12,15:13})[f.idArt]??14
   soundAt(type,f,f.big?.7:.48)
 }
 // Safari may suspend the context after audio focus changes.

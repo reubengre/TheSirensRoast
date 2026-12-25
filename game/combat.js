@@ -31,11 +31,16 @@ function classMenu(first=false){
 }
 function welcome(){
  if(location.hash.length>1){connect(location.hash.slice(1));return}
- if(!s.started){s.started=true;save()}
+ if(!s.started){s.started=true;episode('The last warm stone')}
 }
 function strike(a,f,amount){
  if(f.hp<=0)return
  let dmg=(10+s.level*1.6+s.blade*2)*(a.buff>t?2:1)*amount
+ if(f.boss===3){
+  if(f.phase===1)dmg=Math.min(dmg,f.hp-f.max/2)
+  else if(!f.vented){toast('Open the relief rune');return}
+ }
+ if(f.boss===0)soundAt(21,f,.45)
  f.hp-=dmg;f.hit=t+.12;soundAt(f.hp>0?17:18,f,.35)
  fx.push({x:f.x,y:f.y-58,n:Math.round(dmg),end:t+.5})
  if(f.hp<=0)reward(f)
@@ -64,7 +69,7 @@ function ability(a,key){
    bolt(enemy,2.5);displace(a,enemy.x-a.x+(enemy.x>a.x?-48:48),enemy.y-a.y);a.immune=t+.4;ring(74);break
   case 'double':close.slice(0,2).forEach(f=>bolt(f,2));break
   case 'haste':a.haste=t+6;ring(94);break
-  case 'vent':area(162,2,f=>{move(f,f.x-a.x,(f.y-a.y)*1.5,94);f.x=clamp(f.x,60,wild()?W-60:900);f.y=clamp(f.y,wild()?60:190,wild()?H-60:480)});break
+  case 'vent':area(162,2,f=>{move(f,f.x-a.x,(f.y-a.y)*1.5,94)});break
   case 'guard':a.guard=t+3;ring(82);break
   case 'press':area(223,4,f=>f.frozen=t+2);break
   case 'drip':if(enemy)bolt(enemy,1.38);else ring(62);break
@@ -122,20 +127,22 @@ function combatBar(a){
    else label(String(i+1),x-r+8,y-r+9,15,white)
    label(name,x,y+r+9,13,white);c.globalAlpha=1
   }else{
-   let x=169+i*157
-   button('',x+76,505,151,46,()=>skillRequest=i)
-   skillIcon(a.job,i,x+24,505,38)
-   label(left>.55?left.toFixed(1):name,x+96,506,14,left>.55?white:color)
-   label(String(i+1),x+8,517,14,white)
-   rect(x+4,524,144*clamp(1-left/cool,0,1),2,color)
+   const x=402+i*52
+   button('',x,507,44,44,()=>skillRequest=i)
+   skillIcon(a.job,i,x,507,38)
+   if(left>.55||a.energy<cost)rect(x-19,488,38,38,'#080619b5')
+   if(left>.55)label(left.toFixed(1),x,506,14,white)
+   label(String(i+1),x-17,521,14,white)
+   rect(x-19,525,38*clamp(1-left/cool,0,1),2,color)
+   if(inside(mouse,buttons.at(-1)))label(name,x,470,16,white)
   }
  })
  if(touch){
   circle(669,449,31,'#100e16ca',gold);label('Roll',669,449,15)
   circle(680,365,30,'#100e16ca',mint);label('Use',680,365,15)
  }else{
-  label('Shift  Roll',843,505,15)
-  label('E  Use',94,505,15)
+  label('Shift  Roll',894,516,14)
+  label('E  Interact',65,516,14)
  }
 }
 function stickMove(p){stick.x=p.x-stick.ox;stick.y=p.y-stick.oy}
