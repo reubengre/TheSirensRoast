@@ -1,4 +1,5 @@
-// All scenes and actors use the same two-screen-pixel grid.
+// Coordinates stay in 960 × 540 game units. The backing store is 1920 × 1080.
+const roomArt=['bank','supplies','roaster','ledger','chapel','tavern']
 const large=[],frames=[],maps=[],halls=[],houses=[]
 function bake(image,sx,sy,sw,sh,w,h){
  const out=document.createElement('canvas')
@@ -19,16 +20,13 @@ function bakeArt(){
  }
  bounds.forEach(([x,y,w,h],i)=>{
   const img=i<16?art.heroes:art.caldora
-  frames.push(bake(img,x,y,w,h,Math.round(w*32/h),32))
-  large.push(bake(img,x,y,w,h,Math.round(w*76/h),76))
+  frames.push(bake(img,x,y,w,h,Math.round(w*58/h),58))
+  large.push(bake(img,x,y,w,h,Math.round(w*178/h),178))
  })
- for(const p of roads){
-  maps.push(p.image?bake(art[p.image],0,0,1672,941,836,471):bake(art.seasons,p.tile%2*836+2,Math.floor(p.tile/2)*470+2,832,466,836,471))
- }
+ for(const p of roads)maps.push(art[p.image])
  for(const img of [art.vaults,art.depths,art.crown])for(let i=0;i<4;i++)
-  halls.push(bake(img,i%2*836+3,Math.floor(i/2)*470+4,830,462,480,270))
- for(let i=0;i<6;i++)houses.push(bake(art.indoors,i%2*724+3,Math.floor(i/2)*362+3,718,356,480,270))
- art.title=bake(art.title,0,0,art.title.width,art.title.height,480,270)
+  halls.push(bake(img,i%2*836+3,Math.floor(i/2)*470+4,830,462,830,462))
+ for(const name of roomArt)houses.push(art[name])
 }
 function crew(i,x,y,h,flip=false){
  const f=(h>=84?large:frames)[i],w=2*Math.round(f.width*h/(2*f.height))
@@ -67,8 +65,8 @@ function actor(a){
  }
 }
 function target(n,active){
- const {x,y,kind}=n,near=dist(n,self())<86
- if(wild()&&(x<cx-20||x>cx+980||y<cy+40||y>cy+620))return
+ const {x,y,kind}=n,near=inReach(self(),n)
+ if(wild()&&(x<cx-20||x>cx+960/viewScale+20||y<cy+40||y>cy+540/viewScale+80))return
  if(kind==='switch'||kind==='story'||kind==='relief'||kind==='vendor'){
   if(n.id){
    if(n.id===28)light(x,y-31,73,'#ff9f32a1')
@@ -77,33 +75,39 @@ function target(n,active){
  }else if(kind==='local'){
   crew(n.id,x,y+Math.sin(now*3)*2,52,true)
  }else if(kind==='service'){
-  const type=entrance()[2],py=[253,214,313,298,314,295][type]
-  crew(n.id,x,py,90,true)
-  if(type<2){const top=type===0?231:186
-   c.drawImage(houses[type],180,top/2,120,56,360,top,240,112)}
+  const type=entrance()[2],py=[245,195,308,289,310,294][type]
+  c.save()
+  if(type<2){
+   // Clip at the back edge of the desk so the counter stays in front.
+   c.beginPath();c.rect(0,0,960,type===0?210:165);c.clip()
+  }
+  crew(n.id,x,py,96,true)
+  c.restore()
   if(!near&&!active)label(n.name,x,py-114,17,gold)
  } else if(kind==='book'){light(x,y-12,26,'#ffd14473');crew(30,x,y,33)}
  else if(kind==='fruit'){
   for(let j of [-1,1])circle(x+j*5,y-5,6,'#cd4142',ink)
   rect(x-1,y-14,8,5,'#97cb58')
  }
- if(kind==='leave'){button('Exit',x,461,106,33,()=>{if(leader())goal={x,y,fn:()=>collect(n)}});return}
+ if(kind==='leave'){button('Exit',x,461,106,33,()=>{if(leader())goal={x,y,fn:()=>collect(n)}},active);return}
  const top=y-(kind==='service'?27:kind==='fruit'?25:n.id?76:44)
  if(active){light(x,top,23,'#ffd85a7a');gem(x,top+3*Math.sin(now*4))}
  else if(kind==='door')gem(x,top,mint)
  if(near||active||kind==='switch'||kind==='door'||kind==='vendor'||kind==='return'){
   const str=(near?(opt.touch?'Use  ':'E  '):'')+n.name
-  const px=clamp(x,cx+str.length*5+10,cx+950-str.length*5)
-  label(str,px,top-(active||kind==='door'?19:0),15,near?mint:white)
+  const px=clamp(x,cx+str.length*5+10,cx+960/viewScale-10-str.length*5)
+  label(str,px,top-(active||kind==='door'?19:0),wild()?17:15,near?mint:white)
  }
 }
 function world(){
  const a=self()
  if(!a)return
- cx=wild()?2*Math.round(clamp(a.x-480,0,W-960)/2):0
- cy=wild()?2*Math.round(clamp(a.y-302,0,H-540)/2):0
- c.save();c.translate(-cx,-cy)
- if(wild())c.drawImage(maps[s.zone],0,0,W,942)
+ viewScale=wild()?.84:1
+ const camera=(v,limit)=>Math.round(clamp(v,0,limit)*viewScale*2)/(viewScale*2)
+ cx=wild()?camera(a.x-480/viewScale,W-960/viewScale):0
+ cy=wild()?camera(a.y-295/viewScale,H-540/viewScale):0
+ c.save();c.scale(viewScale,viewScale);c.translate(-cx,-cy)
+ if(wild())c.drawImage(maps[s.zone],0,0,W,H)
  else c.drawImage(dungeon()?halls[s.zone-7]:houses[entrance()[2]],0,0,960,540)
  if(s.zone===0&&!s.inside&&s.at===0&&cut<0){
   crew(22,469,393,54,true)
@@ -161,8 +165,8 @@ function hud(a,task,aim){
  rect(318,10,324,49,'#070c17bc')
  label((objective()?['I','II','III','IV','V'][objective().act]+'  ·  ':'')+place,480,23,16,gold);label(task,480,45,15)
  buttons.push({x:318,y:10,w:324,h:49,fn:journal})
- if(aim){
-  const dx=aim.x-cx-480,dy=aim.y-cy-270,k=Math.max(Math.abs(dx)/449,Math.abs(dy)/184)
+ if(aim&&aim.kind!=='leave'){
+  const dx=aim.x*viewScale-cx*viewScale-480,dy=(aim.y-cy)*viewScale-270,k=Math.max(Math.abs(dx)/449,Math.abs(dy)/184)
   if(k>1)gem(480+dx/k,270+dy/k)
  }
  const f=foes.find(f=>f.big&&dist(f,a)<550)
@@ -189,6 +193,11 @@ function cutscene(){
  const words=txt.split(' '),rows=['']
  for(const word of words){if(rows.at(-1).length+word.length>67)rows.push('');rows[rows.length-1]+=word+' '}
  rows.forEach((row,i)=>label(row,96,416+i*24,18,white,'left'))
- if(leader()){button('Skip',865,76,100,38,()=>nextScene(true));label('Continue ›',810,489,15,mint)}
- rect(88,504,780*clamp((performance.now()-beatStart)/(after-beatStart),0,1),2,gold)
+ button(opt.touch?'Replay voice':'Replay  R / Y',110,76,164,38,playVoice)
+ label((film.at+1)+' / '+scenes[film.name].length,124,490,14,gold)
+ if(leader()){
+  button('Skip scene',859,76,150,38,()=>nextScene(true))
+  label(opt.touch?'Tap text to continue  ›':'Continue  ›',858,489,16,mint,'right')
+ }else label('Waiting for party leader',850,489,15,mint,'right')
+
 }

@@ -3,7 +3,7 @@
 const crossings={
  'Bridge sluice':{
   title:'Black water',note:'Shon chalked the order on the mill rail. Shut the bank by the cottage, then the willows, then the bridge.',
-  points:[['Willows',832,492],['Bridge',1063,583],['Cottage',453,419]],order:[2,0,1]},
+  points:[['Willows',832,492],['Bridge',1063,610],['Cottage',453,419]],order:[2,0,1]},
  'Ash-Pine Shrine':{
   title:'Follow the warmth',note:'Carry the spark from the mill lamp to the ash shrine. The lantern gutters in the fog. Touch each flame before the spark dies.',
   points:[['Mill lamp',423,535],['Boundary',771,529],['Shrine',523,466]],order:[0,1,2],relay:9},

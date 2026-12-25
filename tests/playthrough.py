@@ -14,7 +14,7 @@ with sync_playwright() as p:
         return a
     a=page()
     for _ in range(3):a.keyboard.press('Enter')
-    a.wait_for_function("film && mixer.ctx.state==='running' && Object.keys(mixer.buffers).length===10")
+    a.wait_for_function("film && mixer.ctx.state==='running' && mixer.speech && mixer.music.length===3")
     a.keyboard.press('Enter')
     a.keyboard.press('Enter')
     a.wait_for_function('mixer.speech')
@@ -27,7 +27,8 @@ with sync_playwright() as p:
     assert a.evaluate("menu.rows.length===1")
     a.keyboard.press('Escape')
     a.wait_for_function('buttons.some(b=>b.fn===journal)')
-    a.mouse.click(402,264)
+    x,y=a.evaluate("[(402-cx)*viewScale,(397-cy)*viewScale]")
+    a.mouse.click(x,y)
     a.wait_for_function("menu?.work")
     a.keyboard.press('ArrowRight')
     a.keyboard.press('Enter')

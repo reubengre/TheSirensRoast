@@ -1,10 +1,10 @@
-const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),gold='#ffd184',white='#fff1c6',mint='#68fbd2',ink='#0e0a10',keys={},art={};c.imageSmoothingEnabled=false
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),gold='#ffd184',white='#fff1c6',mint='#68fbd2',ink='#0e0a10',keys={},art={};c.scale(2,2);c.imageSmoothingEnabled=false
 const items=['Latte','Scone','Double shot'],sets=['Apron','Sootplate','Hearthguard','Sirenmail'],parts=['Hood','Coat','Boots']
 let s=JSON.parse(localStorage.caldora5||'null')||{at:0,level:1,xp:0,g:30,bank:0,beans:3,milk:2,bag:[4,2,1],slot:0,books:[],gear:[0,0,0],blade:0,zone:0,inside:0,visited:[],fallen:{},picked:{},items:[],seen:[],started:false}
 let opt=JSON.parse(localStorage.trailOptions5||'null')||{music:true,audio:true,touch:matchMedia('(pointer:coarse)').matches,fade:true}
 s.played??=[0,0,0,0,0]
 let mode='title',menu=null,focus=0,buttons=[],t=0,now=0,notice='',until=0,actors=[],foes=[],nodes=[],shots=[],fx=[],goal=null,stick=null,held={},prev={},ready=false
-const save=()=>{if(actors[0]&&leader())s.position=[actors[0].x,actors[0].y];if(leader()&&!visiting)localStorage.caldora5=JSON.stringify(s);localStorage.trailOptions5=JSON.stringify(opt)}
+const save=()=>{if(actors[0]&&leader())s.position=[actors[0].x,actors[0].y];if(leader()&&!visiting){localStorage.caldora5=JSON.stringify(s)}localStorage.trailOptions5=JSON.stringify(opt)}
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.5)
 const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
 function label(str,x,y,size=17,color=white,align='center'){c.font='bold '+size+'px monospace';c.textAlign=align;c.textBaseline='middle';c.lineWidth=4;c.strokeStyle='#090609';c.strokeText(str,x,y);c.fillStyle=color;c.fillText(str,x,y)}
@@ -228,7 +228,7 @@ if(!actors.some(a=>a.hp)){
  s.g=Math.floor(s.g*.9);enter(s.zone);toast('Rescued • Lost 10% of carried gold')
 }
 }
-let cx=0,cy=0
+let cx=0,cy=0,viewScale=1
 const glyph={P:[30,17,17,30,16,16,16],R:[30,17,17,30,20,18,17],E:[31,16,16,30,16,16,31],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],A:[14,17,17,31,17,17,17]}
 function title(){
 c.drawImage(art.title,0,0,960,540)
@@ -270,7 +270,7 @@ if(k==='arrowup'||k==='w'||k==='arrowleft'||k==='a')focus=(focus+count-1)%count
 if(['enter',' ','e'].includes(k))(menu.rows[focus]?.[1]||menu.back)()
 return}
 if(mode==='title'){if(['enter',' '].includes(k))begin();if(k==='escape')settings();return}
-if(cut>=0){if(k==='escape'){nextScene(true)}else if(['enter',' ','e'].includes(k))nextScene();return}
+if(cut>=0){if(k==='r')playVoice();else if(k==='escape'){nextScene(true)}else if(['enter',' ','e'].includes(k))nextScene();return}
 if(k==='escape'||k==='i'||k==='enter')pause()
 if(k==='q')useInput()
 if('1234'.includes(k))skillRequest=Number(k)-1
@@ -291,7 +291,7 @@ let p=point(e),b=buttons.slice().reverse().find(b=>inside(p,b));mouse=p
 if(b?.fn===fullscreen){fullscreenPointer=e.pointerId;return}
 if(b){b.fn();return}
 if(menu||mode==='title')return
-if(cut>=0)return nextScene()
+if(cut>=0){if(!opt.touch||p.y>356&&p.x>64&&p.x<896)nextScene();return}
 if(opt.touch){
 if(p.x<308&&p.y>230){
  stick={id:e.pointerId,ox:clamp(p.x,72,234),oy:clamp(p.y,293,458),x:0,y:0}
@@ -304,7 +304,7 @@ if(ix>0){skillRequest=ix;return}
 if(Math.hypot(p.x-669,p.y-449)<41){held[e.pointerId]='dash';return}
 if(Math.hypot(p.x-680,p.y-365)<41){action('e');return}
 }
-p.x+=cx;p.y+=cy
+p.x=p.x/viewScale+cx;p.y=p.y/viewScale+cy
 const targetFoe=foes.find(f=>Math.abs(p.x-f.x)<(f.big?66:27)&&p.y<f.y+12&&p.y>f.y-(f.big?131:55))
 if(targetFoe){
  mouseHit=true
@@ -328,7 +328,7 @@ let pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean),x=0,y=0,hit=fals
 if(pad){
 let down=i=>pad.buttons[i]?.pressed
 for(let [i,k] of [[0,' '],[1,'escape'],[2,'e'],[3,'q'],[9,'enter'],[4,'2'],[5,'3'],[7,'4'],[8,'m']]){
-if(down(i)&&!prev[i]&&(i!==1||menu||cut>=0))action(k);prev[i]=down(i)}
+if(down(i)&&!prev[i]&&(i!==1||menu||cut>=0))action(i===3&&cut>=0?'r':k);prev[i]=down(i)}
 x=Math.abs(pad.axes[0])>.18?pad.axes[0]:0;y=Math.abs(pad.axes[1])>.18?pad.axes[1]:0
 let axis=Math.abs(x)>Math.abs(y)?x:y
 if(menu&&Math.abs(axis)>.5&&!prev.axis)action(axis<0?'arrowup':'arrowdown')
@@ -352,7 +352,7 @@ if(mode==='play'&&leader()&&!document.hidden&&(!menu||menu.work)&&!film?.replay)
 let input=inputs()
 if(mode==='title'){t+=dt;title()}
 else{
-if(cut>=0&&leader()&&ms>=after)nextScene()
+
 if(leader()&&cut<0&&(!menu||ids.length>1&&!menu.work))step(dt,input)
 bufferUse||=input.use;if(input.skill>=0)queued=input.skill
 if(socket?.readyState===1&&room&&ms-lastNet>48){
@@ -371,7 +371,7 @@ async function load(name){
 prepareAudio()
 label('Roasting…',480,270,24)
 window.addEventListener('pagehide',()=>{if(leader()&&mode==='play')save()})
-Promise.all(['caldora','title','indoors','heroes','meadow','mill','market','seasons','vaults','depths','crown','skills'].map(load)).then(()=>{
+Promise.all(['caldora','title',...roomArt,'heroes',...roads.map(r=>r.image),'vaults','depths','crown','skills'].map(load)).then(()=>{
  buildPaths();bakeArt();ready=true;requestAnimationFrame(frame)
 }).catch(error=>{
  console.error(error)

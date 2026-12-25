@@ -34,7 +34,7 @@ Select a class at the start. In either town, open the pack to change class. The 
 | Quest journal | J | Pack → Journal | Tap the objective |
 | Fullscreen | F or Settings | Settings | Title screen or Settings |
 
-Use the left stick and A to select menu entries. Press B to go back. During scenes press Enter, Space or A to advance. Esc, B or Skip ends the current scene. Touch controls and their transparency are adjustable in Settings. Fullscreen availability depends on the browser.
+Use the left stick and A to select menu entries. Press B to go back. Scenes wait on each line. Tap the text or press E, Enter, Space or controller A to advance. Replay the voice with R, controller Y or the replay button. Esc, B or Skip ends the current scene. Touch controls and their transparency are adjustable in Settings. Fullscreen availability depends on the browser.
 
 ## The five acts
 
@@ -67,9 +67,11 @@ The original leader saves progress to that browser’s local storage. On departu
 
 ## Saves, audio and timing
 
-The game saves to this browser under caldora5. This campaign starts separately from the older open-world save. Inventory, completed story stops, defeated monsters, found books, puzzles, party equipment and position persist. In-progress combat resets on reload. Reloading a cutscene resumes after it. Open Memories to replay it.
+The game saves to this browser under caldora5. This campaign starts separately from the older open-world save. Inventory, completed story stops, defeated monsters, found books, puzzles, party equipment and position persist. In-progress combat resets on reload. Reloading during a story scene returns to the same line. Open Memories to replay a whole scene.
 
-The six leads have selected spoken lines. Other lines, including the Elder, Archivist and boss dialogue, are subtitled with sound cues. All three levels of music, voices, effects, locations and sprites ship with the game. The audio engine unlocks on your first interaction. Use Settings on the title screen to adjust it.
+The renderer uses a 1920 × 1080 canvas. All seven outdoor maps and six building interiors use full 1672 × 941 backgrounds. Dungeon rooms use the original 830 × 462 crops from the three illustrated sheets. Free movement extends onto open grass and floors. Solid scenery, rivers and the edges of cliffs still restrict travel.
+
+All 114 lines in the story scenes have recorded synthetic performances, including narration, town characters and bosses. Three fantasy tracks crossfade between exploration, dungeons and bosses, with quieter music during dialogue. All art, voices, effects and music ship with the game. Voice tracks are decoded as needed to conserve memory. The audio engine unlocks on your first interaction. Use Settings on the title screen to adjust it.
 
 The design target is about five hours across five acts. A timed playtest is still needed to verify the length. Time varies with puzzle solving, hints, scene skipping and the Archive route. Journal → Time by act records foreground play including puzzles and story scenes, excluding ordinary menus and memory replays.
 
@@ -77,7 +79,8 @@ The design target is about five hours across five acts. A timed playtest is stil
 
 With the game server running, Python Playwright installed and Chromium available at /usr/bin/chromium, run these from the repository root.
 
+    python tests/presentation.py
     python tests/playthrough.py
     python tests/fullscreen.py
 
-The integration suite walks to outdoor points, verifies board saves and runs both story routes using accelerated combat, direct interactions and hints. It also checks all twelve skills, online scaling, synchronized scenes, host handoff, guest puzzle input, touch movement and fullscreen controls.
+Presentation checks cover source sizes, walkable areas and obstacles, dialogue replay and save continuity. The integration suite walks to outdoor points, verifies board saves and runs both story routes using accelerated combat, direct interactions and hints. It also checks all twelve skills, online scaling, synchronized scenes, host handoff, guest puzzle input, touch movement and fullscreen controls.

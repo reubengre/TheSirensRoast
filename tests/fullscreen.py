@@ -7,8 +7,8 @@ def toggle(page, touch, expected):
     x, y = page.evaluate("""() => {
         const b = buttons.find(b => b.fn === fullscreen)
         const r = canvas.getBoundingClientRect()
-        return [r.left + (b.x + b.w / 2) * r.width / canvas.width,
-                r.top + (b.y + b.h / 2) * r.height / canvas.height]
+        return [r.left + (b.x + b.w / 2) * r.width / 960,
+                r.top + (b.y + b.h / 2) * r.height / 540]
     }""")
     if touch:
         page.touchscreen.tap(x, y)

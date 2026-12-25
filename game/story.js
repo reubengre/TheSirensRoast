@@ -1,6 +1,6 @@
 const castNames=['Shon','Duy','Gwen','Damien','Kieran','Joel','Hamlet Elder','Guild Archivist','The Clogged Kettle','Furnace Warden','The Velvet Siren','Abyssal Barista','Caldora']
 const titles=['Fog scout','Rune engineer','Hearth-Knight','Smith & Vault Warden','Former Steward','Highland merchant','Briarwell','Ironward','Bell-tender','Brass Two','Cold-Press Sentinel','The boiler throne','']
-const portraits=[16,5,18,19,20,21,22,7,24,25,14,27,31]
+const portraits=[16,5,18,19,20,21,22,4,24,25,14,27,31]
 const acts=['Cold Hearth','The Belfry Cistern','Twin Drums & Cold Archive','The Living Pour','Sanctum Overpressure']
 const booksData=[
  ['Ledger of the Hearth-Bell','Ash-Pine Shrine','In the first winter of the Cathedral, no one spoke of a king. We spoke of the kettle. When the great bronze tap opened at vespers, the street stones turned warm enough for children to sleep without boots. The fog stopped at the boundary stones like a dog that knew its whip. The Arch-Taster wrote one rule above the valve. Draw slow. Never let the last drop boil dry.'],
@@ -31,8 +31,8 @@ const scenes={
  'The spare key':[400,401,402,403],
  'Batch 409':[[1,'The drums feed each other. Cool one alone and its twin takes all the heat. We’ll have to balance them.']],
  'Valve date':[105,[1,'Midnight on the last day of harvest. Joel, that’s the date on your vial.'],[12,'For once Joel has no answer. He presses a thumb over the wax.']],
- 'Night shift':[[9,'Batch four hundred and nine. Three degrees over. Hold the hatch. Do not step away from the hearth.'],303,304],
- 'Shift change':[[9,'Roast… finished. Ring the shift bell…'],305,[12,'Damien takes the Twin-Drum Coil. A lead tag hangs from it. Four indentations, worn smooth by a thumb.']],
+ 'Night shift':[[9,'Batch four hundred and nine. Three degrees over. Do not step away from the hearth.'],303,304],
+ 'Shift change':[[9,'Finished. Ring the shift bell…'],305,[12,'Damien takes the Twin-Drum Coil. A lead tag hangs from it. Four indentations, worn smooth by a thumb.']],
  'Hearthguard':[[3,'I’ll sew my oath-tag under the lining. The next time one of us holds a door, it’ll be to let somebody out.']],
  'Two records':[[7,'The original ledger lies under the flooded stacks. My seal will open the stair. You can risk the cold press, or stay here and reconstruct the missing lines from the duty rolls.']],
  'The cold press':[[10,'Sleep, tired hearth. Bitter water cools quietest in the dark. Why pull another drop when the glass is already cracked?'],6],
@@ -50,25 +50,29 @@ const scenes={
  'The last whistle':[[11,'Quiet… the grate is cool. No more whistles. Let it drain… clean… this time.'],[1,'There’s nothing left in the basin. Seat the copper filter, measure the water and let Joel pour.']],
  'The Second Pour':[[12,'A single golden drop falls through the crack in the Elder’s filter. A second follows. Clear steam curls over the Cathedral.'],10,209,308,409,511,[12,'At dawn in Briarwell, a child steps barefoot onto the street. The stone is warm.']]
 }
-let film=null,cut=-1,beatStart=0,after=0
-function cue(){
- const line=scenes[film.name][film.at]
- if(typeof line==='number'){
-  const who=Math.floor(line/100),index=line%100
-  return {who,index,text:scriptLines[who][index]}
- }
- return {who:line[0],text:line[1]}
-}
+let film=null,cut=-1,beatStart=0
+// Dialogue tracks contain all of a character's cues in scene order.
+const voiceCounts=castNames.map(()=>0)
+const performances=Object.fromEntries(Object.entries(scenes).map(([name,lines])=>[
+ name,lines.map(line=>{
+  const [who,text]=typeof line==='number'
+   ? [Math.floor(line/100),scriptLines[Math.floor(line/100)][line%100]]:line
+  return {who,text,index:voiceCounts[who]++}
+ })
+]))
+function cue(){return performances[film.name][film.at]}
 function episode(name,replay=false){
  buttons=[];menu=null;goal=null;until=0
  film={name,at:0,replay};cut=Object.keys(scenes).indexOf(name)*100
+ if(!replay)s.reading=film
  if(!s.seen.includes(name))s.seen.push(name)
  playVoice();save()
 }
 function nextScene(skip=false){
  if(!leader()||!film)return
- if(!skip&&++film.at<scenes[film.name].length){cut++;playVoice();return}
+ if(!skip&&++film.at<scenes[film.name].length){cut++;playVoice();save();return}
  const replay=film.replay
+ if(!replay)s.reading=null
  buttons=[];film=null;cut=-1;stopSpeech();save()
  if(replay)chronicle()
  else if(s.at&&objective()&&trail[s.at-1].act!==objective().act)toast('Act '+(objective().act+1)+' • '+acts[objective().act])

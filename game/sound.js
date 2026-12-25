@@ -7,7 +7,7 @@ const mixer = {
 function decodeTrack(key){
   if(mixer.pending[key])return mixer.pending[key]
   const ctx=mixer.ctx
-  return mixer.pending[key]=fetch(key+'.mp3?v=5').then(response=>{
+  return mixer.pending[key]=fetch(key+'.mp3?v=6').then(response=>{
     if(!response.ok)throw Error(key+' failed to load')
     return response.arrayBuffer()
   }).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
@@ -28,7 +28,7 @@ function prepareAudio(){
   limiter.threshold.value=-6
   limiter.ratio.value=8
   mixer.master.connect(limiter).connect(ctx.destination)
-  for(const name of ['0','effects','1','2',...Object.keys(clips)])decodeTrack(name)
+  for(const name of ['0','effects','lead12','lead6','lead0','1','2'])decodeTrack(name)
 }
 function unlock(){
   prepareAudio()
@@ -57,7 +57,7 @@ function unlock(){
 function mixAudio(){
   if(!mixer.enabled)return
   const intensity=mode==='title'?0:foes.some(f=>f.big&&dist(f,actors[0])<800)?2:
-    dungeon()?.65+.22*(objective()?.act||0):0
+    dungeon()?(objective()?.act===4?1.13:1):0
   const key=[opt.music,opt.audio,intensity,cut>=0].join('/')
   if(key===mixer.mixKey)return
   mixer.mixKey=key
@@ -65,7 +65,7 @@ function mixAudio(){
   mixer.master.gain.setTargetAtTime(opt.audio?1:0,time,.01)
   mixer.music.forEach((gain,i)=>{
     if(!gain)return
-    const target=opt.music?[1.32,.92,.59][i]*(cut>=0?.29:1)*Math.max(0,1-Math.abs(i-intensity)):0
+    const target=opt.music?[.63,.67,.62][i]*(cut>=0?.32:1)*Math.max(0,1-Math.abs(i-intensity)):0
     gain.gain.setTargetAtTime(target,time,!opt.music?.02:cut>=0?.08:time<1?.12:.55)
   })
 }
@@ -78,6 +78,14 @@ function playSample(name,i,level,rate=1){
   source.playbackRate.value=rate
   gain.gain.value=level
   source.connect(gain).connect(mixer.master)
+  if(name.startsWith('lead')){
+    const role=Number(name.slice(4))
+    const delay=ctx.createDelay(.25),tail=ctx.createGain(),filter=ctx.createBiquadFilter()
+    delay.delayTime.value=role>=8&&role<12?.095:.052
+    filter.frequency.value=2800
+    tail.gain.value=role>=8&&role<12?.24:dungeon()?.13:.045
+    gain.connect(delay).connect(filter).connect(tail).connect(mixer.master)
+  }
   source.start(0,start,duration)
   return source
 }
@@ -88,19 +96,23 @@ function stopSpeech(){
 function playVoice(){
   stopSpeech()
   if(cut<0)return
-  const id=cut,{who,index,text}=cue(),name='lead'+who
-  const clip=clips[name]?.[index]
+  const {who,index}=cue(),name='lead'+who,id=cut
   beatStart=performance.now()
-  const rate=who===3?.99:1.11
-  after=beatStart+(clip?clip[1]*1000/rate+135:Math.max(2400,text.length*47))
-  if(!opt.audio||!mixer.ctx)return
-  if(!clip){localEffect(who>=8&&who<12?16:21,self().x,self().y,.22);return}
   const started=beatStart
+  // Keep only the current cast and the next speaker decoded on small devices.
+  const keep=new Set(performances[film.name].map(cue=>'lead'+cue.who))
+  for(const key of Object.keys(mixer.buffers))if(key.startsWith('lead')&&!keep.has(key)){
+    delete mixer.pending[key];delete mixer.buffers[key]
+  }
+  if(!opt.audio||!mixer.ctx)return
   decodeTrack(name).then(buffer=>{
     if(!buffer||cut!==id||started!==beatStart)return
-    mixer.speech=playSample(name,index,1.06,rate)
-    after=performance.now()+clip[1]*1000/rate+135
+    const src=playSample(name,index,1.04)
+    mixer.speech=src
+    if(src)src.onended=()=>{if(mixer.speech===src)mixer.speech=null}
   })
+  const next=performances[film.name][film.at+1]
+  if(next)decodeTrack('lead'+next.who)
 }
 function localEffect(index,x,y,volume){
   if(!opt.audio||!mixer.enabled)return

@@ -32,6 +32,9 @@ function classMenu(first=false){
 function welcome(){
  if(location.hash.length>1){connect(location.hash.slice(1));return}
  if(!s.started){s.started=true;episode('The last warm stone')}
+ else if(s.reading&&scenes[s.reading.name]?.[s.reading.at]!=null){
+  film=s.reading;cut=Object.keys(scenes).indexOf(film.name)*100+film.at;playVoice()
+ }
 }
 function strike(a,f,amount){
  if(f.hp<=0)return

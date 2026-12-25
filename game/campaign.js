@@ -1,5 +1,5 @@
 const entrance=()=>roads[s.zone].doors[s.inside-1]
-const staff=[3,4,1,7,6,5],services=['Bean Vault','Supplies','Roaster','Archivist','Chapel','Rest']
+const services=['Bean Vault','Supplies','Roaster','Archivist','Chapel','Rest']
 function node(x,y,kind,name,extra={}){nodes.push({x,y,name,kind,...extra})}
 function spawn(x,y,id,boss,key){
  if(s.fallen[key])return
@@ -12,7 +12,7 @@ function enter(zone,pos,house=0){
  s.zone=zone;s.inside=house
  if(!s.visited.includes(zone))s.visited.push(zone)
  buttons=[];goal=null;menu=null;until=0;shots=[];fx=[];nodes=[];foes=[]
- const [x,y]=pos||(house?[480,401]:dungeon()?[480,441]:roads[zone].start)
+ const [x,y]=pos?footing(...pos):(house?[480,401]:dungeon()?[480,441]:roads[zone].start)
  actors=ids.map((id,i)=>{
   const old=prior.find(p=>p.id===id)
   const a=hero(id,x,y)
@@ -47,7 +47,7 @@ function refresh(){
  nodes=nodes.filter(b=>!['story','leave','service','book','return','relief','switch'].includes(b.kind))
  if(s.inside){
   const type=entrance()[2],story=here&&s.inside===n.door
-  node(480,349,'service',story?n.name:services[type],{id:story?n.art:[19,4,5,7,22,3][type],story})
+  node(480,349,'service',story?n.name:services[type],{id:story?n.art:[19,4,5,portraits[7],22,3][type],story})
   node(480,478,'leave','Outside')
   return
  }
@@ -163,8 +163,13 @@ function collect(n){
  }
  save()
 }
+function inReach(a,n){
+ // Allow talking across a counter even when standing against its front edge.
+ if(n.kind==='service'&&a.y<n.y)return Math.abs(a.x-n.x)<86
+ return dist(a,n)<86
+}
 function interact(a){
- const n=nodes.filter(n=>dist(n,a)<86&&clearPath(a,n)&&n.kind!=='sign').sort((b,d)=>dist(a,b)-dist(a,d))[0]
+ const n=nodes.filter(n=>inReach(a,n)&&clearPath(a,n)&&n.kind!=='sign').sort((b,d)=>dist(a,b)-dist(a,d))[0]
  if(n)collect(n);else toast('Move closer to interact')
 }
 function clockText(seconds){
